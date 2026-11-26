@@ -3,3 +3,4 @@
 
 ### API Files ###
 .env
+.env.production

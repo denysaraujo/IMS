@@ -1,0 +1,74 @@
+name: ims-prod
+
+services:
+  db:
+    image: postgres:15
+    env_file:
+      - .env
+      - .env.production
+    environment:
+      POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME in .env}
+      POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+      - .env.production
+    environment:
+      SERVER_PORT: 8080
+      DEBUG: "false"
+      SPRING_JPA_SHOW_SQL: "false"
+    expose:
+      - "8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+      - npm_proxy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      dockerfile: dockerfile
+    expose:
+      - "80"
+    networks:
+      - npm_proxy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    name: ims_prod_postgres_data
+  redis_data:
+    name: ims_prod_redis_data
+
+networks:
+  backend:
+    driver: bridge
+  npm_proxy:
+    name: ${NPM_DOCKER_NETWORK:-npm_proxy}
+    external: true

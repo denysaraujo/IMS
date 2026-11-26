@@ -56,6 +56,50 @@ SPRING_MAIL_SMTP_STARTTLS=true
 
 O token enviado por e-mail expira em 15 minutos e pode ser usado uma única vez.
 
+## Executar com Docker
+
+### Desenvolvimento
+
+Com Docker Compose e o arquivo `.env` configurado na raiz:
+
+```bash
+docker compose up --build
+```
+
+A aplicação web fica em `http://localhost:4200` e a API em `http://localhost:8080`. O servidor Angular encaminha `/api` ao serviço `api`; não é necessário um proxy reverso para desenvolvimento. Para encerrar sem apagar os dados do banco:
+
+```bash
+docker compose down
+```
+
+### Produção com Nginx Proxy Manager
+
+1. Crie ou conecte o Nginx Proxy Manager à rede Docker externa `npm_proxy`. Se a rede ainda não existir:
+
+   ```bash
+   docker network create npm_proxy
+   ```
+
+   Se o Nginx Proxy Manager já estiver em execução, conecte o contêiner dele a essa rede com `docker network connect npm_proxy <nome-do-container>`.
+
+2. Crie `.env.production` a partir do exemplo e substitua o domínio pelo domínio público do frontend:
+
+   ```bash
+   cp .env.production.example .env.production
+   ```
+
+   Configure também as credenciais de produção no `.env`, use um `JWT_SECRET` forte e exclusivo e confirme que `SPRING_DATASOURCE_URL` usa `db` como host do PostgreSQL. Não reutilize credenciais de desenvolvimento.
+
+3. Inicie os serviços:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up --build -d
+   ```
+
+4. No Nginx Proxy Manager, configure o Proxy Host do domínio para encaminhar ao host `web`, porta `80`. Adicione uma Custom Location `/api` encaminhada ao host `api`, porta `8080`, para que as chamadas da API permaneçam no mesmo domínio. Ative SSL no Nginx Proxy Manager.
+
+Em produção, o banco de dados não publica uma porta no host e nem o frontend nem a API publicam portas diretamente; ambos ficam acessíveis ao Nginx Proxy Manager pela rede `npm_proxy`. O volume do banco de produção é separado do volume usado em desenvolvimento.
+
 ## Isolamento multi-tenant
 
 Cada empresa (`Company`) é o tenant da aplicação. O backend obtém o tenant do usuário autenticado e o Hibernate restringe automaticamente as consultas e gravações de usuários, clientes, inventários, itens, vendas e locações a essa empresa.

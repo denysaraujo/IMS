@@ -10,7 +10,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/inventory/items")
-@CrossOrigin(origins = "*")
 public class InventoryItemController {
 
     private final InventoryItemService inventoryItemService;

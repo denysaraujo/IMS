@@ -3,7 +3,7 @@
 # ========================
 SPRING_APPLICATION_NAME=api
 SERVER_PORT=8080
-DEBUG=true
+DEBUG=false
 
 # ========================
 # CONFIGURAÇÕES DO BANCO DE DADOS

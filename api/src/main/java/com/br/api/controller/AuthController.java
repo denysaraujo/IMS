@@ -18,10 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(
-        origins = "http://localhost:4200",
-        maxAge = 3600
-)
 public class AuthController {
 
     private final JwtTokenProvider jwtTokenProvider;
@@ -175,4 +171,3 @@ public class AuthController {
         }
     }
 }
-
